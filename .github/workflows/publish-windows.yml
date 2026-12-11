@@ -1,0 +1,81 @@
+name: Publish Windows
+
+concurrency:
+  group: publish-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  server:
+    name: Server ${{ matrix.rid }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid:
+          - win-x64
+          - win-arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      - name: Package server (${{ matrix.rid }})
+        run: dotnet run --project Content.Packaging -- server --platform ${{ matrix.rid }}
+
+      - name: Upload server artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ss14-${{ github.sha }}-windows-server-${{ matrix.rid }}
+          path: release/SS14.Server_${{ matrix.rid }}.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  client:
+    name: Client
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      - name: Package client
+        run: dotnet run --project Content.Packaging -- client
+
+      - name: Upload client artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ss14-${{ github.sha }}-windows-client
+          path: release/SS14.Client.zip
+          if-no-files-found: error
+          compression-level: 0
