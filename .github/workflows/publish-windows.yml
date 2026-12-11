@@ -17,14 +17,8 @@ env:
 
 jobs:
   server:
-    name: Server ${{ matrix.rid }}
+    name: Server win-x64
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        rid:
-          - win-x64
-          - win-arm64
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -40,14 +34,14 @@ jobs:
           cache: true
           cache-dependency-path: Directory.Packages.props
 
-      - name: Package server (${{ matrix.rid }})
-        run: dotnet run --project Content.Packaging -- server --platform ${{ matrix.rid }}
+      - name: Package server (win-x64)
+        run: dotnet run --project Content.Packaging -- server --platform win-x64
 
       - name: Upload server artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ss14-${{ github.sha }}-windows-server-${{ matrix.rid }}
-          path: release/SS14.Server_${{ matrix.rid }}.zip
+          name: ss14-${{ github.sha }}-windows-server-win-x64
+          path: release/SS14.Server_win-x64.zip
           if-no-files-found: error
           compression-level: 0
 
